@@ -16,6 +16,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 
@@ -73,6 +77,27 @@ public class TransactionService {
             throw new NoSuchElementFoundException(messageConfig.getMessage(ERROR_NO_RECORDS));
 
         return transactions.stream().map(transactionResponseMapper::toTransactionResponse)
+                .toList();
+    }
+
+    /**
+     * Fetches all transactions by the given userId and date range.
+     *
+     * @param userId
+     * @param startDate
+     * @param endDate
+     * @return List of TransactionResponse
+     */
+    @Transactional(readOnly = true)
+    public List<TransactionResponse> findAllByUserIdAndDateRange(Long userId, LocalDate startDate, LocalDate endDate) {
+        final List<Transaction> transactions = transactionRepository.findAllByUserId(userId);
+
+        Instant startInstant = startDate.atStartOfDay().toInstant(ZoneOffset.UTC);
+        Instant endInstant = endDate.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC);
+
+        return transactions.stream()
+                .filter(t -> !t.getCreatedAt().isBefore(startInstant) && t.getCreatedAt().isBefore(endInstant))
+                .map(transactionResponseMapper::toTransactionResponse)
                 .toList();
     }
 
